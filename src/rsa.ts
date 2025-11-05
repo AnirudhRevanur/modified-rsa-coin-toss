@@ -1,5 +1,35 @@
-export const P: number = 1103;
-export const Q: number = 1181;
+// Generate random prime numbers for RSA
+function isPrime(n: number): boolean {
+  if (n < 2) return false;
+  if (n === 2) return true;
+  if (n % 2 === 0) return false;
+  const sqrt = Math.sqrt(n);
+  for (let i = 3; i <= sqrt; i += 2) {
+    if (n % i === 0) return false;
+  }
+  return true;
+}
+
+function generateRandomPrime(min: number, max: number): number {
+  let candidate: number;
+  do {
+    candidate = Math.floor(Math.random() * (max - min + 1)) + min;
+    // Ensure it's odd (except 2)
+    if (candidate > 2 && candidate % 2 === 0) candidate++;
+  } while (!isPrime(candidate));
+  return candidate;
+}
+
+// Generate random primes in a reasonable range (1000-2000 for demonstration)
+// These are generated once when the module loads
+// Ensure P and Q are different
+let p = generateRandomPrime(1000, 2000);
+let q = generateRandomPrime(1000, 2000);
+while (p === q) {
+  q = generateRandomPrime(1000, 2000);
+}
+export const P: number = p;
+export const Q: number = q;
 
 export function gcd(a: number, b: number): number {
   let x = Math.abs(a);
@@ -77,5 +107,6 @@ export function decrypt(ciphertext: number, d: number, n: number): number {
   return modPow(ciphertext, d, n);
 }
 
-export const MSG_HEADS: number = 11111;
-export const MSG_TAILS: number = 22222;
+// Using 1 for HEADS and 2 for TAILS (simpler and cleaner)
+export const MSG_HEADS: number = 2;
+export const MSG_TAILS: number = 5;

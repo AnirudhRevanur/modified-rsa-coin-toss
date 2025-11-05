@@ -42,6 +42,8 @@
         <div style="font-weight:600; margin-bottom:8px;">Inputs</div>
         <div class="step"><strong>n</strong> (modulus): <span id="n">—</span></div>
         <div class="step"><strong>e_A</strong> (Alice public exp): <span id="eA">—</span></div>
+        <div class="step"><strong>e_B</strong> (Bob public exp): <span id="eB">—</span></div>
+        <div class="step"><strong>n_B</strong> (Bob modulus): <span id="nB">—</span></div>
         <div class="step"><strong>Packet</strong>: <span id="packetLabel">—</span></div>
         <div class="step"><strong>Prediction</strong>: <span id="predictionLabel">—</span></div>
       </div>
@@ -83,6 +85,8 @@
 
       const nEl = q('n');
       const eAEl = q('eA');
+      const eBEl = q('eB');
+      const nBEl = q('nB');
       const packetLabel = q('packetLabel');
       const predictionLabel = q('predictionLabel');
 
@@ -114,6 +118,8 @@
           // Inputs
           nEl.textContent = fmt(data.n);
           eAEl.textContent = fmt(data.alice_public?.e);
+          eBEl.textContent = fmt(data.bob_keys?.e);
+          nBEl.textContent = fmt(data.bob_keys?.n);
           packetLabel.textContent = packet;
           predictionLabel.textContent = prediction;
 

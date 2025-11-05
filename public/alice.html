@@ -25,6 +25,7 @@
 
     <div class="card" style="margin-bottom:16px;">
       <button id="loadAlice">Load Alice Data</button>
+      <button id="checkResult" style="margin-left:8px;">Check Result</button>
     </div>
 
     <div class="grid">
@@ -45,6 +46,17 @@
       </div>
 
       <div class="card">
+        <div style="font-weight:600; margin-bottom:8px;">Coin Toss Result</div>
+        <div class="kv" id="resultSection" style="display:none;">
+          <div>Bob's Prediction</div><div id="bobPrediction">—</div>
+          <div>Bob's Packet</div><div id="bobPacket">—</div>
+          <div>Actual Result</div><div id="actualResult">—</div>
+          <div style="font-weight:600; margin-top:8px;">Winner</div><div style="font-weight:600; font-size:18px;" id="winner">—</div>
+        </div>
+        <div id="noResult" style="color:var(--muted);">No coin toss performed yet</div>
+      </div>
+
+      <div class="card">
         <div style="font-weight:600; margin-bottom:8px;">Raw JSON</div>
         <div class="pre" id="raw">—</div>
       </div>
@@ -55,11 +67,18 @@
     <script type="module">
       const q = (id) => document.getElementById(id);
       const btn = q('loadAlice');
+      const resultBtn = q('checkResult');
       const nEl = q('n');
       const eAEl = q('eA');
       const cHeadsEl = q('cHeads');
       const cTailsEl = q('cTails');
       const rawEl = q('raw');
+      const resultSection = q('resultSection');
+      const noResult = q('noResult');
+      const bobPredictionEl = q('bobPrediction');
+      const bobPacketEl = q('bobPacket');
+      const actualResultEl = q('actualResult');
+      const winnerEl = q('winner');
 
       function fmt(v){ return typeof v === 'number' ? v.toString() : String(v); }
 
@@ -77,6 +96,32 @@
           rawEl.textContent = `Error: ${String(e)}`;
         } finally {
           btn.disabled = false;
+        }
+      });
+
+      resultBtn.addEventListener('click', async () => {
+        resultBtn.disabled = true;
+        try {
+          const res = await fetch('/api/result');
+          const data = await res.json();
+          if (data.message) {
+            noResult.style.display = 'block';
+            resultSection.style.display = 'none';
+          } else {
+            noResult.style.display = 'none';
+            resultSection.style.display = 'grid';
+            bobPredictionEl.textContent = fmt(data.prediction);
+            bobPacketEl.textContent = fmt(data.packet);
+            actualResultEl.textContent = fmt(data.original_choice);
+            winnerEl.textContent = fmt(data.winner);
+            winnerEl.style.color = data.winner === 'ALICE' ? '#10b981' : '#ef4444';
+          }
+        } catch (e) {
+          noResult.textContent = `Error: ${String(e)}`;
+          noResult.style.display = 'block';
+          resultSection.style.display = 'none';
+        } finally {
+          resultBtn.disabled = false;
         }
       });
     </script>

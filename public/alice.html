@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alice - RSA Coin Toss</title>
+    <style>
+      :root { --fg:#111827; --muted:#6b7280; --border:#e5e7eb; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans'; margin: 24px; color: var(--fg); }
+      h1 { font-size: 22px; margin: 0 0 16px; }
+      .muted { color: var(--muted); }
+      .card { border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+      button { background: var(--fg); color: white; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: not-allowed; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+      .kv { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; }
+      code { background: #f9fafb; padding: 2px 6px; border-radius: 6px; }
+      .pre { background: #0b1020; color: #e5e7eb; padding: 12px; border-radius: 8px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
+      a { color: #2563eb; text-decoration: none; }
+    </style>
+  </head>
+  <body>
+    <h1>Alice</h1>
+    <div class="muted" style="margin-bottom: 12px;">This page should be opened on Alice's machine. Alice publishes two ciphertext packets and her public key.</div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <button id="loadAlice">Load Alice Data</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div style="font-weight:600; margin-bottom:8px;">Public Info</div>
+        <div class="kv">
+          <div>n (modulus)</div><div id="n">—</div>
+          <div>e_A (public exp)</div><div id="eA">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600; margin-bottom:8px;">Labeled Packets</div>
+        <div class="kv">
+          <div>HEADS (c_heads)</div><div><code id="cHeads">—</code></div>
+          <div>TAILS (c_tails)</div><div><code id="cTails">—</code></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600; margin-bottom:8px;">Raw JSON</div>
+        <div class="pre" id="raw">—</div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;"><a href="/">Back to Home</a></div>
+
+    <script type="module">
+      const q = (id) => document.getElementById(id);
+      const btn = q('loadAlice');
+      const nEl = q('n');
+      const eAEl = q('eA');
+      const cHeadsEl = q('cHeads');
+      const cTailsEl = q('cTails');
+      const rawEl = q('raw');
+
+      function fmt(v){ return typeof v === 'number' ? v.toString() : String(v); }
+
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/alice');
+          const data = await res.json();
+          nEl.textContent = fmt(data.n);
+          eAEl.textContent = fmt(data.eA);
+          cHeadsEl.textContent = fmt(data.c_heads);
+          cTailsEl.textContent = fmt(data.c_tails);
+          rawEl.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          rawEl.textContent = `Error: ${String(e)}`;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

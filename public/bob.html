@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bob - RSA Coin Toss</title>
+    <style>
+      :root {
+        --fg: #111827; --muted: #6b7280; --border: #e5e7eb; --bg-dim: #0b1020; --bg-card: #ffffff; --accent: #2563eb;
+      }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans'; margin: 24px; color: var(--fg); }
+      h1 { font-size: 22px; margin: 0 0 16px; }
+      .muted { color: var(--muted); }
+      .card { border: 1px solid var(--border); border-radius: 10px; padding: 16px; background: var(--bg-card); }
+      .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+      label { display: inline-flex; gap: 8px; align-items: center; }
+      select { padding: 8px; border-radius: 6px; border: 1px solid var(--border); }
+      button { background: var(--fg); color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+      .pre { background: var(--bg-dim); color: #e5e7eb; padding: 12px; border-radius: 8px; overflow: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace; font-size: 12px; }
+      .step { border-left: 3px solid var(--border); padding-left: 12px; margin: 10px 0; }
+      .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #eef2ff; color: #3730a3; font-size: 12px; }
+      .winner { font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <h1>Bob <span class="pill">choose packet & compute</span></h1>
+    <p class="muted">Pick one of two unlabeled packets, predict the coin, and see the math.</p>
+
+    <div class="card" style="margin-bottom: 16px;">
+      <div class="row" style="margin-bottom: 8px;">
+        <label>Packet<select id="packet"><option value="A">Packet A</option><option value="B">Packet B</option></select></label>
+        <label>Prediction<select id="prediction"><option value="heads">heads</option><option value="tails">tails</option></select></label>
+        <button id="run">Run</button>
+      </div>
+      <div class="muted">We don't reveal which packet is heads/tails. Alice holds the key that will help verify later.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div style="font-weight:600; margin-bottom:8px;">Inputs</div>
+        <div class="step"><strong>n</strong> (modulus): <span id="n">—</span></div>
+        <div class="step"><strong>e_A</strong> (Alice public exp): <span id="eA">—</span></div>
+        <div class="step"><strong>Packet</strong>: <span id="packetLabel">—</span></div>
+        <div class="step"><strong>Prediction</strong>: <span id="predictionLabel">—</span></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600; margin-bottom:8px;">Computation</div>
+        <div class="step">
+          1) Encrypt picked packet with Bob's public key
+          <div class="pre" id="step1">c^e_B mod n = —</div>
+        </div>
+        <div class="step">
+          2) Alice half-decrypts with her private key
+          <div class="pre" id="step2">(c^e_B)^d_A mod n = —</div>
+        </div>
+        <div class="step">
+          3) Bob fully decrypts with his private key
+          <div class="pre" id="step3">((...) )^d_B mod n = —</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600; margin-bottom:8px;">Results</div>
+        <div class="step"><strong>picked_cipher (c)</strong>: <span id="pickedCipher">—</span></div>
+        <div class="step"><strong>doubly_encrypted</strong>: <span id="doubly">—</span></div>
+        <div class="step"><strong>half_decrypted</strong>: <span id="half">—</span></div>
+        <div class="step"><strong>original_message</strong>: <span id="origMsg">—</span></div>
+        <div class="step"><strong>original_choice</strong>: <span id="origChoice">—</span></div>
+        <div class="step winner">Winner: <span id="winner">—</span></div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;"><a href="/">Back to Home</a></div>
+
+    <script type="module">
+      const q = (id) => document.getElementById(id);
+      const runBtn = q('run');
+      const packetSel = q('packet');
+      const predSel = q('prediction');
+
+      const nEl = q('n');
+      const eAEl = q('eA');
+      const packetLabel = q('packetLabel');
+      const predictionLabel = q('predictionLabel');
+
+      const step1 = q('step1');
+      const step2 = q('step2');
+      const step3 = q('step3');
+
+      const pickedCipherEl = q('pickedCipher');
+      const doublyEl = q('doubly');
+      const halfEl = q('half');
+      const origMsgEl = q('origMsg');
+      const origChoiceEl = q('origChoice');
+      const winnerEl = q('winner');
+
+      function fmt(v){ return typeof v === 'number' ? v.toString() : String(v); }
+
+      runBtn.addEventListener('click', async () => {
+        runBtn.disabled = true;
+        const packet = packetSel.value;
+        const prediction = predSel.value;
+        try {
+          const res = await fetch('/api/bob', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ packet, prediction })
+          });
+          const data = await res.json();
+
+          // Inputs
+          nEl.textContent = fmt(data.n);
+          eAEl.textContent = fmt(data.alice_public?.e);
+          packetLabel.textContent = packet;
+          predictionLabel.textContent = prediction;
+
+          // Computation text
+          const eB = data.bob_keys?.e;
+          const dA = 'd_A'; // not revealed; we show symbolically
+          const dB = data.bob_keys?.d;
+          const c = data.picked_cipher;
+
+          step1.textContent = `c^e_B mod n = ${c}^${eB} mod ${data.n} = ${data.doubly_encrypted}`;
+          step2.textContent = `(c^e_B)^d_A mod n = (${data.doubly_encrypted})^${dA} mod ${data.n} = ${data.half_decrypted}`;
+          step3.textContent = `((...) )^d_B mod n = (${data.half_decrypted})^${dB} mod ${data.n} = ${data.original_message}`;
+
+          // Results
+          pickedCipherEl.textContent = fmt(c);
+          doublyEl.textContent = fmt(data.doubly_encrypted);
+          halfEl.textContent = fmt(data.half_decrypted);
+          origMsgEl.textContent = fmt(data.original_message);
+          origChoiceEl.textContent = fmt(data.original_choice);
+          winnerEl.textContent = fmt(data.winner);
+        } catch (e) {
+          winnerEl.textContent = `Error: ${String(e)}`;
+        } finally {
+          runBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
